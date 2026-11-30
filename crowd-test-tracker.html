@@ -405,15 +405,28 @@ button.badge-chat-wait:hover { filter: brightness(.94); text-decoration: underli
 .panel-body {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 18px 20px 22px;
+  padding: 0 0 14px;
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0;
 }
+/* Tabs, not an accordion — matching the approved prototype's drawer. Same elements/classes as
+   the accordion this replaces (.acc/.acc-h/.acc-body, data-acc, openAcc state), just reflowed:
+   .acc becomes a transparent wrapper (its children join #pBody's own flex layout directly), the
+   headers (order 1) collect into one horizontal tab bar, and the bodies (order 2, full width)
+   stack below it — only the .open one is shown, exactly like before. */
+#pBody .acc { display: contents; }
+#pBody .acc-h {
+  order: 1; flex: 0 0 auto; position: sticky; top: 0; z-index: 1;
+  margin: 0 0 -1px; border-bottom: 2px solid transparent;
+}
+#pBody .acc-h:first-of-type { margin-inline-start: 20px; }
+#pBody .acc-body { order: 2; flex: 1 1 100%; min-width: 0; padding: 16px 20px; }
 .section { display: flex; flex-direction: column; gap: 9px; }
 .section h3 { margin: 0; font-size: .74rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -471,26 +484,22 @@ button.badge-chat-wait:hover { filter: brightness(.94); text-decoration: underli
 }
 .acc:not(.open) { overflow: hidden; }
 .acc + .acc { margin-top: 0; }
+/* A plain tab button, not an accordion header — background/chevron removed, active state is
+   just a bottom border + accent text color (matching the prototype's drawer tabs). */
 .acc-h {
-  width: 100%;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 12px 14px;
-  border: none; background: var(--surface-2);
+  width: auto;
+  display: flex; align-items: center; gap: 6px;
+  padding: 10px 10px;
+  border: none; border-bottom: 2px solid transparent; background: transparent;
   cursor: pointer; text-align: start;
-  font-weight: 650; font-size: .82rem; color: var(--text);
-  transition: background-color .12s;
+  font-weight: 600; font-size: .82rem; color: var(--muted);
+  transition: color .12s, border-color .12s;
 }
-.acc-h:hover { background: #eef2ff; }
-.acc-h .acc-title { text-transform: uppercase; letter-spacing: .05em; font-size: .74rem; color: var(--muted); }
-.acc-h .acc-chevron {
-  flex-shrink: 0; width: 18px; height: 18px;
-  display: inline-flex; align-items: center; justify-content: center;
-  color: var(--muted); font-size: .7rem; transition: transform .15s;
-}
-.acc.open .acc-chevron { transform: rotate(90deg); color: var(--accent); }
-.acc.open .acc-h { background: #eef2ff; border-bottom: 1px solid var(--border); }
-.acc.open .acc-title { color: var(--accent); }
-.acc-body { display: none; padding: 14px; flex-direction: column; gap: 10px; overflow: visible; min-height: 0; }
+.acc-h:hover { color: var(--text); }
+.acc-h .acc-title { text-transform: none; letter-spacing: 0; font-size: .82rem; color: inherit; font-weight: inherit; }
+.acc-h .acc-chevron { display: none; }
+.acc.open .acc-h { color: var(--accent); border-color: var(--accent); }
+.acc-body { display: none; flex-direction: column; gap: 10px; overflow: visible; min-height: 0; }
 .acc.open .acc-body { display: flex; }
 .acc-body .section { gap: 9px; }
 .acc-body .section h3 { display: none; }
@@ -2175,6 +2184,11 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
   var moreFiltersOpen = false;
   var selectedId = null;
   var openAcc = {};
+  /** The detail panel's sections are tabs now (one visible at a time), not an accordion — this
+   *  is the single place that "switches tab", used both by the tab bar's own click handler and
+   *  by every place in the code that wants to jump the user to a specific section (e.g. opening
+   *  a waiting chat, or landing on Jira right after creating a bug). */
+  function setActiveAcc(title) { openAcc = {}; openAcc[title] = true; }
   // Chat edit/reply UI state, keyed by "tx:<id>" or "cycle:<id>" so the same maps serve both
   // the per-transaction and cycle-wide chats. Value is the message id being edited/replied to.
   var chatEditingId = {};
@@ -3843,7 +3857,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
           if (newKey && autoLink) b.link = jiraBrowseUrl(newKey, '');
           if (!newKey && autoLink) b.link = '';
           persist();
-          if (prevKey !== newKey) { openAcc['Jira'] = true; renderPanel(); }
+          if (prevKey !== newKey) { setActiveAcc('Jira'); renderPanel(); }
           return;
         }
         b[fieldName] = el.value;
@@ -3912,7 +3926,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
             .map(function (x) { return x.value; }).join(',');
         }
         persist();
-        openAcc['Jira'] = true;
+        setActiveAcc('Jira');
         renderPanel();
       };
     });
@@ -3922,11 +3936,16 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
         e.stopPropagation();
         var box = btn.closest('.acc');
         var title = box.getAttribute('data-acc');
-        var open = !box.classList.contains('open');
-        box.classList.toggle('open', open);
-        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (open) openAcc[title] = true; else delete openAcc[title];
-        if (open && title === 'Chat') {
+        // Tabs, not an accordion — picking one closes every other one (setActiveAcc), it's
+        // never "collapse this and show nothing".
+        setActiveAcc(title);
+        Array.prototype.forEach.call(panel.querySelectorAll('.acc'), function (b) {
+          var on = b.getAttribute('data-acc') === title;
+          b.classList.toggle('open', on);
+          var h = b.querySelector('.acc-h');
+          if (h) h.setAttribute('aria-expanded', on ? 'true' : 'false');
+        });
+        if (title === 'Chat') {
           var th = box.querySelector('.chat-thread');
           if (th) th.scrollTop = th.scrollHeight;
           // Opening the thread marks it read — repaint the row badge + tile, but only if that
@@ -4002,7 +4021,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
       onJiraCreateClick(e, actionEl, t, bugForCreate0 || null);
       return;
     }
-    if (action === 'bug-anyway') { e.preventDefault(); forceBugFlow[t.id] = true; openAcc['Jira'] = true; renderPanel(); return; }
+    if (action === 'bug-anyway') { e.preventDefault(); forceBugFlow[t.id] = true; setActiveAcc('Jira'); renderPanel(); return; }
     if (action === 'video-download' || action === 'video-copy-link' || action === 'video-copy-name') {
       var vv = txVideos(t)[+actionEl.getAttribute('data-vid')];
       if (!vv) return;
@@ -4045,7 +4064,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
         t.jiraBugs.push(bugAu);
         createdAu = true;
       }
-      openAcc['Jira'] = true;
+      setActiveAcc('Jira');
       if (!relayReady()) {
         lastAskNote = { bugId: bugAu.id, warn: true, html: '<strong>Connect Live sync first</strong> (⚙ Sync in the top bar) — ⚡ Create in Jira goes through the team\'s Supabase relay. Meanwhile use <strong>Open Jira (manual)</strong>.' };
         if (createdAu) persist();
@@ -4132,28 +4151,28 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
     if (action === 'ci-add') {
       if (!t.crowdIssues) t.crowdIssues = [];
       t.crowdIssues.push(emptyIssue());
-      openAcc['Issues (crowd)'] = true;
+      setActiveAcc('Issues (crowd)');
       persist(); renderAll();
       return;
     }
     if (action === 'jb-add') {
       if (!t.jiraBugs) t.jiraBugs = [];
       t.jiraBugs.push(emptyBug());
-      openAcc['Jira'] = true;
+      setActiveAcc('Jira');
       persist(); renderAll();
       return;
     }
     if (action === 'ci-del') {
       if (!confirm('Delete this crowd issue?')) return;
       t.crowdIssues = (t.crowdIssues || []).filter(function (x) { return x.id !== id; });
-      openAcc['Issues (crowd)'] = true;
+      setActiveAcc('Issues (crowd)');
       persist(); renderAll();
       return;
     }
     if (action === 'jb-del') {
       if (!confirm('Delete this Jira bug?')) return;
       t.jiraBugs = (t.jiraBugs || []).filter(function (x) { return x.id !== id; });
-      openAcc['Jira'] = true;
+      setActiveAcc('Jira');
       persist(); renderAll();
       return;
     }
@@ -4197,7 +4216,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
       b.approvedAt = '';
       if (!isApproved(t) && t.triage === 'Confirmed bug') t.triage = 'Pending';
     }
-    openAcc['Jira'] = true;
+    setActiveAcc('Jira');
     persist();
     renderAll();
   }
@@ -4255,7 +4274,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
     delete chatReplyTarget[ownerKey];
     delete pendingChatAttachment[ownerKey];
     if (inputEl) inputEl.value = '';
-    openAcc['Chat'] = true;
+    setActiveAcc('Chat');
     markChatRead(t.chat, chatKey('tx', txId));   // replying to a thread means I read it
     persist(); renderAll();
     notifyTeamsNewChatMessage(activeCycle(), t, msg);
@@ -6723,11 +6742,9 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
     var prev = selectedId;
     openAcc = {};
     selectedId = id;
-    // Land straight on the waiting chat instead of making you open the accordion yourself —
-    // renderAll() already marks an open Chat section read, so this also clears the badge as
-    // part of the same render, exactly as if you'd clicked it open by hand.
-    var t = getTx(id);
-    if (t && chatWaitingInfo(t).needed) openAcc['Chat'] = true;
+    // Chat is always the tab you land on first (matching the approved prototype) — renderAll()
+    // marks it read as part of the same render if it was waiting, same as clicking it by hand.
+    setActiveAcc('Chat');
     if (prev) discardDraftIfNeeded(prev);
     renderAll();
   }
@@ -7766,7 +7783,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
       if (t.pendingBugTeam) { bug.projectKey = t.pendingBugTeam; t.pendingBugTeam = ''; }
       t.jiraBugs.push(bug);
       bugId = bug.id;
-      openAcc['Jira'] = true;
+      setActiveAcc('Jira');
       persist(); renderAll();
     }
     // The primary button also fetches the video (if any) so the file is sitting in Downloads,
