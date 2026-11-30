@@ -161,19 +161,13 @@ a { color: var(--accent); }
 .more-filters .mf-on { color: var(--accent); font-weight: 700; }
 .more-filters .chips-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .count-label { color: var(--muted); font-size: .85rem; font-weight: 600; }
-.layout { display: grid; grid-template-columns: 1fr; gap: 14px; }
-@media (min-width: 1100px) {
-  .layout { grid-template-columns: 1fr minmax(440px, 620px); align-items: start; }
-  .panel.open {
-    position: sticky;
-    /* Measured from the real, current height of the sticky search/filter bar above (set in JS) —
-       a guessed constant here meant the panel's header could lock UNDER that bar and sit hidden
-       behind it whenever the bar was taller than assumed (e.g. "More filters" open, wrapped chips). */
-    top: calc(var(--controls-h, 110px) + 10px);
-    max-height: calc(100vh - var(--controls-h, 110px) - 30px);
-    height: calc(100vh - var(--controls-h, 110px) - 30px);
-  }
+/* The list is always full width — the detail panel is a true right-side drawer that overlays
+   it (matching the approved prototype), not a second grid column sitting beside it. */
+.layout { display: block; }
+.panel-overlay {
+  display: none; position: fixed; inset: 0; background: rgba(24,24,27,.32); z-index: 90;
 }
+.panel-overlay.show { display: block; }
 /* Dense transaction rows */
 .list { display: flex; flex-direction: column; gap: 8px; }
 .card {
@@ -388,11 +382,14 @@ button.badge-chat-wait:hover { filter: brightness(.94); text-decoration: underli
 .chat-under.compact .row-btns { gap: 4px; }
 
 .panel {
-  background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
-  box-shadow: var(--shadow); display: none; flex-direction: column;
-  overflow: hidden; min-height: 0;
+  background: var(--surface); border-left: 1px solid var(--border);
+  border-radius: 0; box-shadow: -8px 0 30px rgba(24,24,27,.14);
+  display: flex; flex-direction: column; overflow: hidden; min-height: 0;
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 91;
+  width: 520px; max-width: 94vw;
+  transform: translateX(100%); transition: transform .22s ease;
 }
-.panel.open { display: flex; min-height: 0; }
+.panel.open { transform: translateX(0); }
 .panel-head {
   display: flex; justify-content: space-between; gap: 10px; align-items: flex-start;
   padding: 16px 20px; border-bottom: 1px solid var(--border);
@@ -460,18 +457,9 @@ button.badge-chat-wait:hover { filter: brightness(.94); text-decoration: underli
 .vbtn.active[data-v="Somewhat valuable"] { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
 .vbtn.active[data-v="Very Valuable"] { background: #fef3c7; color: #b45309; border-color: #fde68a; }
 .vbtn.active[data-v="Exceptionally valuable"] { background: #dcfce7; color: #15803d; border-color: #86efac; }
-@media (max-width: 1099px) {
-  .panel.open {
-    position: fixed; inset: 0; z-index: 50; border-radius: 0;
-    max-height: 100vh; height: 100vh; min-height: 0;
-  }
-  .panel-body {
-    flex: 1 1 auto;
-    min-height: 0;
-    max-height: none;
-    overflow-y: auto;
-  }
-  body.panel-is-open { overflow: hidden; height: 100%; }
+body.panel-is-open { overflow: hidden; height: 100%; }
+@media (max-width: 760px) {
+  .panel { width: 100%; max-width: 100%; }
 }
 
 /* Accordion sections in detail panel */
@@ -1286,6 +1274,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
     </div>
     <div class="list" id="list"></div>
     </div>
+    <div class="panel-overlay" id="panelOverlay"></div>
     <aside class="panel" id="panel" aria-hidden="true">
       <div class="panel-head">
         <div class="panel-head-main">
@@ -3639,19 +3628,26 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
 
   function renderPanel() {
     var panel = document.getElementById('panel');
+    var overlay = document.getElementById('panelOverlay');
     if (!selectedId) {
       panel.classList.remove('open');
       panel.setAttribute('aria-hidden', 'true');
       document.body.classList.remove('panel-is-open');
+      if (overlay) overlay.classList.remove('show');
       return;
     }
     var t = getTx(selectedId);
-    if (!t) { selectedId = null; panel.classList.remove('open'); document.body.classList.remove('panel-is-open'); return; }
+    if (!t) {
+      selectedId = null; panel.classList.remove('open'); document.body.classList.remove('panel-is-open');
+      if (overlay) overlay.classList.remove('show');
+      return;
+    }
     panel.classList.add('open');
     panel.setAttribute('aria-hidden', 'false');
-    // On narrow screens the panel becomes a fixed full-screen overlay (see .panel.open in the
-    // <=1099px media query) — the page behind it is still scrollable unless we lock it, which
-    // makes touch scroll gestures chain to the hidden background instead of the panel's own
+    if (overlay) overlay.classList.add('show');
+    // The panel is now always a fixed overlay drawer (not just on narrow screens) — the page
+    // behind it is still scrollable unless we lock it, which makes touch scroll gestures chain
+    // to the hidden background instead of the panel's own
     // scroll area and feels like the panel doesn't scroll at all.
     document.body.classList.add('panel-is-open');
     // Ensure chat is a real array before building UI
@@ -7871,6 +7867,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
     e.stopPropagation();
     closePanel();
   });
+  document.getElementById('panelOverlay').addEventListener('click', closePanel);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       if (!document.getElementById('bugTemplateModal').classList.contains('view-hidden')) closeBugTemplate();
