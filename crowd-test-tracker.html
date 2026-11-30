@@ -754,6 +754,13 @@ body.panel-is-open { overflow: hidden; height: 100%; }
 
 .cycle-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .cycles-list { display: flex; flex-direction: column; gap: 12px; }
+/* "You are inside a cycle now" — a colored band at the top of the workspace, so this screen
+   never reads as a visual twin of the plain white cycles-landing page. Bleeds edge-to-edge via
+   negative margins matching .app's own side padding. */
+.workspace-banner {
+  margin: -24px -20px 20px; padding: 18px 20px 14px;
+  background: var(--accent-soft); border-bottom: 3px solid var(--accent);
+}
 .back-row { margin-bottom: 12px; }
 .cycle-title-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 4px; }
 .cycle-title-bar h2 { margin: 0; font-size: 1.18rem; font-weight: 650; }
@@ -1189,6 +1196,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
   </div>
 
   <div id="cycleWorkspace" class="view-hidden">
+  <div class="workspace-banner">
   <div class="back-row">
     <button type="button" class="btn btn-sm" id="btnBackCycles">← All cycles</button>
   </div>
@@ -1197,6 +1205,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
     <button type="button" class="btn btn-bug-template" id="btnOpenBugTemplate" title="Define Jira fields for this cycle's bugs + preview the draft">🐞 Bug template</button>
     <button type="button" class="btn btn-sm btn-excel" id="btnExportExcelCycle" title="Download .xlsx backup of just this cycle">⬇ Export to Excel</button>
     <span class="cta-line-inline" id="bugTemplateCtaLine"></span>
+  </div>
   </div>
 
   <!-- Occasional setup, not daily work: collapsed by default, mirrors ⚙ Tools & backup's
