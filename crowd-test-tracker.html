@@ -12,21 +12,24 @@
   /* Restrained "Linear/Stripe-dashboard" light theme: clean white surfaces, very light cool-gray
      page background, charcoal text, ONE subtle indigo accent used sparingly. No gradients, no
      glow, no saturated color blocks — status color lives in small text/icons, not backgrounds. */
-  --bg: #fafafa; --surface: #fff; --surface-2: #f7f7f8;
-  --border: #e9e9ec; --border-strong: #d9d9de;
-  --text: #1c1c1f; --muted: #6e6e76;
-  --accent: #6366f1; --accent-soft: #eef0fe; --accent-hover: #4f52d9;
-  --ink: #1c1c1f; --ink-hover: #35353a;
+  /* These values are a direct, literal port of the approved design-prototype's tokens
+     (crowd-tracker-design-preview.html) — not a reinterpretation. Keep them byte-identical to
+     that file when the two are compared side by side. */
+  --bg: #F7F8FA; --surface: #FFFFFF; --surface-2: #FBFBFC;
+  --border: #E8EAF0; --border-strong: #d7dae5;
+  --text: #18181B; --muted: #71717A;
+  --accent: #635BFF; --accent-soft: #EEF0FF; --accent-hover: #5147e6;
+  --ink: #18181B; --ink-hover: #35353a;
   --sidebar-bg: #171923; --sidebar-text: #c7c9d9; --sidebar-text-dim: #7d7f94; --sidebar-active-bg: rgba(99,91,255,.18);
-  --ok: #178559; --ok-bg: #ecfdf5; --warn: #b45309; --warn-bg: #fffbeb;
-  --bad: #c0362c; --bad-bg: #fef2f2; --info: #0f6fa8; --info-bg: #f0f9ff;
-  --pending: #6e6e76; --pending-bg: #f1f1f3;
+  --ok: #0a8a5c; --ok-bg: #e9f9f1; --warn: #b7640a; --warn-bg: #fdf3e4;
+  --bad: #c23b3b; --bad-bg: #fcebeb; --info: #1f6fb2; --info-bg: #eaf3fb;
+  --pending: #71717A; --pending-bg: #f1f1f3;
   --chat-bg: #eef6ff; --chat-border: #93c5fd; --chat-head: #1d4ed8;
-  --violet: #6d4fd1; --violet-hover: #5c40b8; --violet-bg: #f4f2fc; --violet-border: #e1dbf5;
-  --shadow-sm: 0 1px 2px rgba(20,20,24,.04);
-  --shadow: 0 1px 2px rgba(20,20,24,.04), 0 4px 12px rgba(20,20,24,.05);
+  --violet: #635BFF; --violet-hover: #5147e6; --violet-bg: #EEF0FF; --violet-border: #d7dae5;
+  --shadow-sm: 0 1px 2px rgba(24,24,27,.04);
+  --shadow: 0 1px 3px rgba(24,24,27,.05), 0 8px 20px rgba(24,24,27,.06);
   --glow: var(--shadow);
-  --radius: 14px; --radius-sm: 10px;
+  --radius: 12px; --radius-sm: 8px;
   --font: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -96,15 +99,17 @@ a { color: var(--accent); }
 .brand h1 { margin: 0 0 4px; font-size: 1.35rem; font-weight: 650; letter-spacing: -.02em; color: var(--text); }
 .brand .sub { color: var(--muted); font-size: .88rem; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.btn { appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 12px; padding: 9px 14px; cursor: pointer; font-weight: 600; font-size: .88rem; transition: border-color .12s, background-color .12s, box-shadow .12s; text-decoration: none; display: inline-flex; align-items: center; }
+.btn { appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: var(--radius-sm); padding: 8px 14px; cursor: pointer; font-weight: 600; font-size: .85rem; transition: .12s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
 .btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
 .btn:active { transform: translateY(1px); }
-.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; box-shadow: 0 1px 2px rgba(99,102,241,.3); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; box-shadow: 0 1px 2px rgba(99,91,255,.3); }
 .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #fff; }
 .btn-danger { color: var(--bad); border-color: #fecaca; }
-.btn-sm { padding: 7px 11px; font-size: .82rem; border-radius: 10px; }
-.btn-lg { padding: 13px 20px; font-size: 1rem; border-radius: 14px; font-weight: 650; }
-.btn-ghost { background: transparent; }
+.btn-sm { padding: 5px 9px; font-size: .78rem; }
+.btn-lg { padding: 10px 16px; font-size: .95rem; font-weight: 650; }
+.btn-ghost { background: transparent; border-color: transparent; }
+.btn-ghost:hover { background: var(--surface-2); }
+.btn-icon { width: 28px; height: 28px; padding: 0; justify-content: center; }
 .saved-pill { font-size: .78rem; color: var(--ok); background: var(--ok-bg); border: 1px solid #a7f3d0; padding: 6px 11px; border-radius: 999px; opacity: 0; transition: opacity .25s; font-weight: 600; }
 .saved-pill.show { opacity: 1; }
 .mention-badge {
@@ -120,13 +125,13 @@ a { color: var(--accent); }
 .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-bottom: 20px; }
 /* Clean, quiet KPI cards: white surface, thin border, status conveyed only by the number's own
    color (+ a small dot), never by a colored background block or a shadow glow. */
-.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 14px 16px; box-shadow: none;
-  cursor: pointer; text-align: left; font: inherit; width: 100%; transition: border-color .12s, background-color .12s;
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; box-shadow: var(--shadow-sm);
+  cursor: pointer; text-align: left; font: inherit; width: 100%; transition: .12s;
   position: relative; overflow: hidden; }
-.stat:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.stat:hover { border-color: var(--border-strong); box-shadow: var(--shadow); }
 .stat.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-.stat .n { font-size: 1.45rem; font-weight: 650; letter-spacing: -.02em; }
-.stat .l { color: var(--muted); font-size: .76rem; margin-top: 3px; font-weight: 500; }
+.stat .n { font-size: 1.3rem; font-weight: 700; letter-spacing: -.02em; }
+.stat .l { color: var(--muted); font-size: .7rem; margin-top: 2px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .stat.ok .n { color: var(--ok); } .stat.warn .n { color: var(--warn); } .stat.bad .n { color: var(--bad); } .stat.info .n { color: var(--info); }
 .stat.pending .n { color: var(--pending); }
 .howto { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 18px; overflow: hidden; }
@@ -181,7 +186,7 @@ a { color: var(--accent); }
    data table. Grouped-by-tester mode keeps its own distinct container untouched. */
 .list.list-flat {
   gap: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
-  overflow: hidden;
+  box-shadow: var(--shadow-sm); overflow: hidden;
 }
 .list.list-flat .card {
   border: none; border-radius: 0; border-bottom: 1px solid var(--border);
@@ -293,30 +298,32 @@ button.badge-chat-wait:hover { filter: brightness(.94); text-decoration: underli
 .badge-wait { background: #f1f5f9; color: #475569; }
 .empty { text-align: center; color: var(--muted); padding: 48px 20px; background: var(--surface); border: 1px dashed var(--border-strong); border-radius: var(--radius); }
 
-/* Chat under transaction — visible but compact on list cards */
+/* Chat under transaction — visible but compact on list cards. Plain neutral panel (matching the
+   approved prototype) instead of a blue-tinted gradient box — the "who said this" distinction
+   lives in each message's own label/color, not in a themed chat container. */
 .chat-under {
   margin: 0;
   padding: 8px 10px 10px;
-  background: linear-gradient(180deg, #f0f7ff 0%, var(--chat-bg) 100%);
-  border-top: 1px solid var(--chat-border);
+  background: var(--surface-2);
+  border-top: 1px solid var(--border);
 }
 .chat-under-head {
   display: flex; align-items: baseline; gap: 6px; margin-bottom: 5px;
 }
 .chat-label {
-  font-weight: 800; font-size: .72rem; color: var(--chat-head);
+  font-weight: 700; font-size: .72rem; color: var(--muted);
   letter-spacing: .02em; text-transform: uppercase;
 }
-.chat-hint { color: #64748b; font-size: .68rem; font-weight: 600; }
+.chat-hint { color: var(--muted); font-size: .68rem; font-weight: 600; }
 .chat-box {
-  border: 1px solid var(--chat-border);
-  border-radius: 10px;
-  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   min-height: 0;
   max-height: 148px;
-  box-shadow: 0 2px 8px rgba(37, 99, 235, .06);
+  box-shadow: var(--shadow-sm);
 }
 /* Detail panel chat: enough room to read several messages at once without scrolling constantly. */
 .chat-under:not(.compact) .chat-box { max-height: 420px; min-height: 160px; }
@@ -331,16 +338,19 @@ button.badge-chat-wait:hover { filter: brightness(.94); text-decoration: underli
    inside the cycle workspace anymore), so give the thread enough room to actually read
    messages instead of the old "small preview next to a bigger copy" sizing. */
 .chat-under.compact .chat-box { max-height: 320px; }
-.chat-thread { flex: 1; overflow: auto; padding: 6px; display: flex; flex-direction: column; gap: 4px; background: #f8fbff; }
+.chat-thread { flex: 1; overflow: auto; padding: 6px; display: flex; flex-direction: column; gap: 4px; background: var(--surface); }
 .chat-under.compact .chat-thread { max-height: 240px; }
-.msg { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 4px 7px; max-width: 95%; }
-.msg.me { align-self: flex-start; border-color: #c7d2fe; background: #eef2ff; }
-.msg.tester { align-self: flex-end; border-color: #bbf7d0; background: #ecfdf5; }
-.msg.applause { align-self: flex-end; border-color: #a5f3fc; background: #ecfeff; }
-.msg.other { align-self: flex-end; }
+/* Two-tone, matching the prototype's chat bubbles: "me" (Esty team) is the one solid-accent
+   bubble; the crowd side (tester/applause/other) is a plain neutral bubble — distinguished by
+   its own .who label, not by a different color per role. */
+.msg { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 6px 9px; max-width: 95%; }
+.msg.me { align-self: flex-start; border-color: var(--accent); background: var(--accent); }
+.msg.me .who, .msg.me .txt { color: #fff; }
+.msg.me .when { color: rgba(255,255,255,.7); }
+.msg.tester, .msg.applause, .msg.other { align-self: flex-end; border-color: var(--border); background: var(--surface-2); }
 .msg .who { font-size: .65rem; font-weight: 750; color: var(--muted); margin-bottom: 1px; }
 .msg .txt { white-space: pre-wrap; word-break: break-word; font-size: .78rem; line-height: 1.35; }
-.msg .when { font-size: .6rem; color: #94a3b8; margin-top: 2px; }
+.msg .when { font-size: .6rem; color: var(--muted); margin-top: 2px; }
 .msg-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 2px; }
 .msg-edited { font-style: italic; }
 .msg-actions { display: flex; gap: 2px; opacity: .35; }
@@ -367,7 +377,7 @@ button.badge-chat-wait:hover { filter: brightness(.94); text-decoration: underli
 .mention-dropdown-empty { padding: 6px 10px; font-size: .78rem; color: var(--muted); }
 .chat-jump { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 2px 9px; font-size: .68rem; font-weight: 700; color: var(--accent); cursor: pointer; white-space: nowrap; }
 .chat-jump:hover { background: var(--accent-soft); }
-.chat-compose { border-top: 1px solid #bfdbfe; padding: 5px 6px; display: flex; flex-direction: column; gap: 4px; background: #fff; border-radius: 0 0 9px 9px; }
+.chat-compose { border-top: 1px solid var(--border); padding: 5px 6px; display: flex; flex-direction: column; gap: 4px; background: var(--surface); border-radius: 0 0 9px 9px; }
 .who-row { display: flex; flex-wrap: wrap; gap: 3px; }
 .who-chip { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 2px 7px; font-size: .68rem; font-weight: 700; color: var(--muted); cursor: pointer; }
 .who-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -949,8 +959,11 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 .bt-ids-hint { font-size: .74rem; color: var(--muted); margin-top: 6px; line-height: 1.45; }
 .bt-ids-hint.ok { color: #065f46; }
 .bt-ids-hint.warn { color: #92400e; }
-.btn-bug-template { background: var(--violet); border-color: var(--violet); color: #fff; font-weight: 650; }
-.btn-bug-template:hover { background: var(--violet-hover); border-color: var(--violet-hover); color: #fff; }
+/* Secondary header actions (Bug template, Email Applause, Export, Upload test plan) are plain
+   .btn-style buttons, matching the approved prototype — color is reserved for the one primary
+   action and for status/result badges, not for every secondary button. */
+.btn-bug-template, .btn-cycle-email, .btn-excel, .btn-testplan { background: var(--surface); color: var(--text); border-color: var(--border); font-weight: 600; }
+.btn-bug-template:hover, .btn-cycle-email:hover, .btn-excel:hover, .btn-testplan:hover { background: var(--surface-2); border-color: var(--border-strong); }
 .cta-line-inline { color: var(--muted); font-size: .8rem; }
 .modal.modal-wide { width: min(860px, 100%); max-height: calc(100vh - 32px); overflow: auto; gap: 6px; }
 .modal-head { display: flex; align-items: center; gap: 8px; }
@@ -999,10 +1012,6 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   font-size: .82rem; line-height: 1.4; max-width: 920px;
 }
 .excel-backup-note strong { color: #047857; }
-.btn-excel {
-  background: #059669; color: #fff; border-color: #047857;
-}
-.btn-excel:hover { background: #047857; }
 
 .bug-preview { border:1px solid var(--border-strong); background:#f8fafc; border-radius:10px; padding:8px 10px; margin:8px 0; }
 .bug-preview .bp-label { font-size:.74rem; font-weight:800; text-transform:uppercase; color:var(--muted); margin:6px 0 4px; display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
@@ -1038,11 +1047,6 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   display: flex; align-items: center; justify-content: center; cursor: zoom-out; padding: 24px;
 }
 .img-lightbox img { max-width: 92vw; max-height: 92vh; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
-.btn-testplan { background: #059669; color: #fff; border-color: #047857; }
-.btn-testplan:hover { background: #047857; }
-.btn-testplan.is-off { background: var(--surface); color: var(--text); border-color: var(--border); }
-.btn-cycle-email { background: var(--info); color: #fff; border-color: #0369a1; }
-.btn-cycle-email:hover { background: #0369a1; }
 .jb-video-dl-status { font-size: .78rem; color: var(--muted); margin: -4px 0 8px; }
 .jb-video-dl-status > div { margin-top: 2px; }
 .csv-help { padding-left:18px; font-size:.88rem; line-height:1.5; }
@@ -1243,6 +1247,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
   <!-- Daily work: summary → add → search/filter → list, with nothing else above it. -->
   <div class="summary" id="summary"></div>
   <div class="actions-bar">
+    <button type="button" class="chip" id="btnGroupToggleChip" title="Switch between a flat transaction list and grouping by tester">👥 Group by tester</button>
     <button class="btn btn-primary btn-lg" id="btnAdd" type="button">+ Add transaction</button>
     <span class="add-tester-inline view-hidden" id="addTesterInline">
       <input type="text" id="newTesterName" placeholder="Tester name" autocomplete="off" />
@@ -2736,6 +2741,8 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
     // out-of-order row, so it's hidden rather than offering a second, confusing path.
     var addBtn = document.getElementById('btnAdd');
     if (addBtn) addBtn.classList.toggle('view-hidden', grouping);
+    var groupChip = document.getElementById('btnGroupToggleChip');
+    if (groupChip) groupChip.classList.toggle('active', grouping);
     var listHead = document.getElementById('listTableHead');
     if (listHead) listHead.classList.toggle('view-hidden', grouping || !rows.length);
     if (!rows.length) {
@@ -7567,6 +7574,14 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
   });
 
   document.getElementById('btnAdd').onclick = function () { addTx(); };
+  document.getElementById('btnGroupToggleChip').onclick = function () {
+    var c = activeCycle();
+    if (!c) return;
+    c.groupByTester = !c.groupByTester;
+    c.updatedAt = new Date().toISOString();
+    persist();
+    renderList();
+  };
   function addTesterInlineNow() {
     var c = activeCycle();
     if (!c) return;
