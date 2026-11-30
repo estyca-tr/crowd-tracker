@@ -63,6 +63,8 @@ a { color: var(--accent); }
 .sidebar-brand .brand h1 { font-size: .98rem; font-weight: 650; margin: 0; letter-spacing: -.01em; color: #fff; }
 .sidebar-brand .brand .sub { display: none; }
 .sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
+.sidebar-section-label { font-size: .68rem; font-weight: 700; letter-spacing: .06em; color: var(--sidebar-text-dim); text-transform: uppercase; padding: 0 10px; margin: 14px 0 2px; }
+.sidebar-section-label:first-child { margin-top: 0; }
 .sidebar-nav-item {
   appearance: none; border: none; background: transparent; color: var(--sidebar-text); font: inherit;
   display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px;
@@ -774,6 +776,9 @@ body.panel-is-open { overflow: hidden; height: 100%; }
 }
 .modal h3 { margin: 0; }
 .modal .field input, .modal .field textarea { width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; }
+.modal-body { color: var(--muted); font-size: .92rem; }
+.modal-body ul { margin: 8px 0 0; padding-inline-start: 1.2rem; }
+.modal-body li { margin: 5px 0; }
 #historyList { display: flex; flex-direction: column; gap: 8px; max-height: 60vh; overflow: auto; }
 .history-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surface); }
 .history-row-label { font-weight: 700; font-size: .85rem; }
@@ -1068,7 +1073,11 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
       </div>
     </div>
     <div class="sidebar-nav">
+      <div class="sidebar-section-label">Workspace</div>
       <button type="button" class="sidebar-nav-item active" id="sidebarCyclesNav"><i aria-hidden="true">◧</i>Cycles</button>
+      <div class="sidebar-section-label">Management</div>
+      <button type="button" class="sidebar-nav-item" id="sidebarToolsNav"><i aria-hidden="true">⚙</i>Tools &amp; backup</button>
+      <button type="button" class="sidebar-nav-item" id="sidebarHowtoNav"><i aria-hidden="true">？</i>How to use</button>
     </div>
     <div class="sidebar-foot">
       <button type="button" class="mention-badge" id="mentionBadge" style="display:none"></button>
@@ -1078,10 +1087,14 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
   </nav>
 <div class="app">
 
-  <!-- Occasional admin/backup actions, not daily work: collapsed by default. -->
-  <details class="howto" id="toolsPanel">
-    <summary>⚙ Tools &amp; backup</summary>
-    <div class="body">
+  <!-- Occasional admin/backup actions, not daily work: opened from the sidebar's Management section. -->
+  <div id="toolsModal" class="modal-backdrop view-hidden" role="dialog" aria-modal="true" aria-labelledby="toolsModalTitle">
+    <div class="modal modal-wide">
+    <div class="modal-head">
+      <h3 id="toolsModalTitle">⚙ Tools &amp; backup</h3>
+      <button type="button" class="close" id="btnToolsModalClose" title="Close (Esc)" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
       <div class="toolbar" style="margin-bottom:12px">
         <button class="btn btn-sm" id="btnExport" type="button">Export JSON</button>
         <button class="btn btn-sm" id="btnImport" type="button">Import JSON</button>
@@ -1149,12 +1162,17 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
         </div>
       </details>
     </div>
-  </details>
+    </div>
+  </div>
 
   <div id="cyclesView">
-    <details class="howto">
-      <summary>How to use</summary>
-      <div class="body">
+    <div id="howtoModal" class="modal-backdrop view-hidden" role="dialog" aria-modal="true" aria-labelledby="howtoModalTitle">
+    <div class="modal modal-wide">
+    <div class="modal-head">
+      <h3 id="howtoModalTitle">How to use</h3>
+      <button type="button" class="close" id="btnHowtoModalClose" title="Close (Esc)" aria-label="Close">×</button>
+    </div>
+    <div class="modal-body">
         <p>Start on this <strong>Cycles</strong> list. Each cycle has a <strong>Cycle brief / notes</strong> for the Applause ask (markets, devices, methods, what we provide). Open a cycle to work on its transactions.</p>
         <ul>
           <li><strong>Identity</strong> (name, role, custom roles) auto-saves locally. <strong>Export JSON</strong> saves all cycles and transaction data for sharing (does not include Supabase keys). <strong>Export to Excel</strong> downloads a SharePoint-ready .xlsx backup (live sync stays on Supabase).</li>
@@ -1173,7 +1191,8 @@ alter table crowd_tracker enable row level security;
 create policy "anon read write" on crowd_tracker for all to anon using (true) with check (true);</pre>
         <p>Then Project Settings → API → copy <strong>Project URL</strong> and <strong>anon public</strong> key into Live sync settings. Share HTML + same keys/doc id/access code with Applause.</p>
       </div>
-    </details>
+    </div>
+    </div>
     <div class="summary" id="cyclesStatusSummary"></div>
     <div class="actions-bar">
       <button class="btn btn-primary btn-lg" id="btnAddCycle" type="button">+ Add cycle</button>
@@ -7301,6 +7320,10 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
 
   document.getElementById('btnBackCycles').onclick = function () { showCyclesLanding(); };
   document.getElementById('sidebarCyclesNav').onclick = function () { showCyclesLanding(); };
+  document.getElementById('sidebarToolsNav').onclick = function () { document.getElementById('toolsModal').classList.remove('view-hidden'); };
+  document.getElementById('btnToolsModalClose').onclick = function () { document.getElementById('toolsModal').classList.add('view-hidden'); };
+  document.getElementById('sidebarHowtoNav').onclick = function () { document.getElementById('howtoModal').classList.remove('view-hidden'); };
+  document.getElementById('btnHowtoModalClose').onclick = function () { document.getElementById('howtoModal').classList.add('view-hidden'); };
   bindJiraDefaultsBox();
   (function () {
     var ta = document.getElementById('cycleBriefLive');
