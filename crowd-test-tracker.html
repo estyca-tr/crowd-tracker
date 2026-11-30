@@ -211,10 +211,50 @@ a { color: var(--accent); }
   min-height: 42px;
 }
 .card-summary:hover { background: transparent; }
+/* Table-column cells (Tester/Payment method/Country·Device/Amount/Result/Status) inside
+   .card-summary — real data fields every transaction has, independent of the cycle's own
+   configurable row-title fields (titleFields still drives the panel's own title editor; any
+   OTHER configured field shows as a subtitle under the tester name, via .card-meta, so nothing
+   configured there is lost). */
+.tr-cell { flex: 0 0 auto; min-width: 0; }
+.tr-tester { display: flex; align-items: center; gap: 8px; }
+.tr-avatar {
+  width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent);
+  display: flex; align-items: center; justify-content: center; font-size: .66rem; font-weight: 700; flex-shrink: 0;
+}
+.tr-tester-text { min-width: 0; }
+.tr-tester-text .card-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-tester-text .card-meta { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-tester-text .card-meta span::before { content: none; }
+.tr-method, .tr-country, .tr-amount { width: 130px; font-size: .84rem; color: var(--text); }
+.tr-country .card-meta-inline { color: var(--muted); font-size: .84rem; }
+.tr-result { width: 120px; }
+.tr-status { flex: 1 1 160px; }
+@media (max-width: 900px) {
+  .tr-method, .tr-country, .tr-amount, .tr-result { display: none; }
+}
+/* Purely decorative header row above the flat transaction list — same column widths as the
+   .tr-* cells so they line up; hidden in grouped-by-tester mode (each group has its own name). */
+.list-table-head {
+  display: flex; align-items: center; gap: 8px; padding: 0 14px 6px;
+  font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+}
+.list-table-head .lh-tester { flex: 1 1 160px; min-width: 140px; }
+.list-table-head .lh-method, .list-table-head .lh-country, .list-table-head .lh-amount { width: 130px; }
+.list-table-head .lh-result { width: 120px; }
+.list-table-head .lh-status { flex: 1 1 160px; }
+@media (max-width: 900px) {
+  .list-table-head .lh-method, .list-table-head .lh-country, .list-table-head .lh-amount, .list-table-head .lh-result { display: none; }
+}
 /* A real minimum (not 0): enough room for a short title before badges wrap to their own line —
    otherwise a row with several badges (approved/result/triage/issue#/jira key/...) can squeeze
    the title down to nothing instead of wrapping, on narrower screens. */
 .card-main { min-width: 140px; flex: 1 1 160px; display: flex; flex-direction: column; gap: 2px; }
+/* .tr-tester also carries .card-main (for the pre-existing min-width/flex-basis test contract)
+   but needs a row layout (avatar beside the text, not stacked) — override after .card-main so
+   it wins the cascade despite equal selector specificity. */
+.tr-tester.card-main { flex-direction: row; align-items: center; gap: 8px; }
+.tr-tester-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; width: 100%; }
 .card-title { font-weight: 700; font-size: .9rem; word-break: break-word; line-height: 1.25; }
 .card-title .sep { color: #cbd5e1; margin: 0 3px; font-weight: 500; }
@@ -1221,7 +1261,17 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
     <div class="chips" id="chips"></div>
   </div>
   <div class="layout">
+    <div>
+    <div class="list-table-head view-hidden" id="listTableHead" aria-hidden="true">
+      <span class="lh-tester">Tester</span>
+      <span class="lh-method">Payment method</span>
+      <span class="lh-country">Country / device</span>
+      <span class="lh-amount">Amount</span>
+      <span class="lh-result">Result</span>
+      <span class="lh-status">Status</span>
+    </div>
     <div class="list" id="list"></div>
+    </div>
     <aside class="panel" id="panel" aria-hidden="true">
       <div class="panel-head">
         <div class="panel-head-main">
@@ -2582,10 +2632,8 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
     if (ac > 0) {
       badges.push('<span class="badge badge-approved">' + esc(approvedBadgeText(t)) + '</span>');
     }
-    badges.push(
-      '<span class="badge ' + resultClass(t.result) + '">' + esc(t.result || '—') + '</span>',
-      '<span class="badge ' + triageClass(t.triage) + '">' + esc(t.triage || 'Pending') + '</span>'
-    );
+    // Result gets its own column now (tr-result below) — only triage stays in the status badges.
+    badges.push('<span class="badge ' + triageClass(t.triage) + '">' + esc(t.triage || 'Pending') + '</span>');
     var nIssues = (t.crowdIssues || []).length;
     if (nIssues) badges.push('<span class="badge badge-applause">Issues · ' + nIssues + '</span>');
     // The actual numbers, not just a count — so you can spot/filter a specific Applause
@@ -2604,17 +2652,30 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
         '" data-markread="' + esc(t.id) + '" title="Unread messages — click to mark read without opening">' + esc(label) + '</button>');
     }
 
+    // Tester/Payment method/Country·Device/Amount/Result are always their own columns (every
+    // transaction has these fields) — the cycle's configurable row-title fields (titleFields:
+    // which fields make up the row's own headline, and in what order) still drive the PANEL's
+    // own title editor unchanged; here, anything in that config beyond these fixed columns
+    // (action tested, test case id, timestamp, whitelisting, …) shows as a subtitle line under
+    // the tester name instead of being dropped.
+    var FIXED_COLS = { username: 1, paymentMethod: 1, country: 1, location: 1, device: 1, amountCurrency: 1, result: 1 };
+    var subtitleVals = getTitleFields().filter(function (k) { return !FIXED_COLS[k]; })
+      .map(function (k) { return getTxField(t, k).trim(); }).filter(Boolean);
+    var uname = (t.username || '').trim() || 'No username';
+    var initials = uname.replace(/[^A-Za-z0-9]/g, '').slice(0, 2).toUpperCase() || '—';
+
     return '<article class="card ' + (selectedId === t.id ? 'active' : '') + (ac > 0 ? ' is-approved' : '') + '" data-id="' + esc(t.id) + '">' +
       '<div class="card-summary" data-open="' + esc(t.id) + '" tabindex="0" role="button" aria-label="Open transaction">' +
-      '<div class="card-main">' +
-      '<div class="card-title">' + cardTitle(t) + '</div>' +
-      '<div class="card-meta">' +
-      '<span>' + esc(t.country || t.location || '—') + '</span>' +
-      '<span>' + esc(t.device || '—') + '</span>' +
-      (t.amountCurrency ? '<span>' + esc(t.amountCurrency) + '</span>' : '') +
-      (t.testCaseId ? '<span>TC ' + esc(t.testCaseId) + '</span>' : '') +
+      '<div class="tr-cell tr-tester card-main">' +
+      '<span class="tr-avatar">' + esc(initials) + '</span>' +
+      '<div class="tr-tester-text"><div class="card-title">' + esc(uname) + '</div>' +
+      (subtitleVals.length ? '<div class="card-meta" title="' + esc(subtitleVals.join(' · ')) + '">' + esc(subtitleVals.join(' · ')) + '</div>' : '') +
       '</div></div>' +
-      '<div class="card-right">' + badges.join('') + '</div>' +
+      '<div class="tr-cell tr-method">' + esc(t.paymentMethod || '—') + '</div>' +
+      '<div class="tr-cell tr-country">' + esc(t.country || t.location || '—') + (t.device ? ' <span class="card-meta-inline">· ' + esc(t.device) + '</span>' : '') + '</div>' +
+      '<div class="tr-cell tr-amount">' + esc(t.amountCurrency || '—') + '</div>' +
+      '<div class="tr-cell tr-result"><span class="badge ' + resultClass(t.result) + '">' + esc(t.result || '—') + '</span></div>' +
+      '<div class="tr-cell tr-status card-right">' + badges.join('') + '</div>' +
       '</div></article>';
   }
 
@@ -2675,6 +2736,8 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
     // out-of-order row, so it's hidden rather than offering a second, confusing path.
     var addBtn = document.getElementById('btnAdd');
     if (addBtn) addBtn.classList.toggle('view-hidden', grouping);
+    var listHead = document.getElementById('listTableHead');
+    if (listHead) listHead.classList.toggle('view-hidden', grouping || !rows.length);
     if (!rows.length) {
       var total = getTxs().length;
       el.innerHTML = total
@@ -7267,13 +7330,14 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
     cyclesSearchTerm = e.target.value || '';
     renderCyclesList();
   };
-  document.getElementById('cyclesStatusSummary').onclick = function (e) {
+  function onCycleStatusFilterClick(e) {
     var b = e.target.closest('[data-cycle-status-filter]');
     if (!b) return;
     var v = b.getAttribute('data-cycle-status-filter');
     cyclesStatusFilter = (cyclesStatusFilter === v || !v) ? '' : v;
     renderCyclesList();
-  };
+  }
+  document.getElementById('cyclesStatusSummary').onclick = onCycleStatusFilterClick;
   document.getElementById('cycleModalCancel').onclick = closeCycleModal;
   document.getElementById('cycleModalSave').onclick = saveCycleModal;
   document.getElementById('cyclePlannedStart').oninput = refreshPlannedStartPreview;
