@@ -42,11 +42,51 @@ body {
 }
 button, input, select, textarea { font: inherit; }
 a { color: var(--accent); }
-.app { max-width: 1280px; margin: 0 auto; padding: 24px 20px 56px; }
-.topbar {
-  display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: flex-start;
-  margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--border);
+/* Persistent left sidebar (Linear-style shell) instead of the old full-width top banner — the
+   one genuinely structural change: everything that used to live in .topbar (brand, mention
+   badge, sync/saved pills) now lives here, same ids, so no JS changed. */
+.app-shell { display: flex; align-items: stretch; min-height: 100vh; }
+.sidebar {
+  width: 232px; flex: 0 0 232px; background: var(--surface); border-right: 1px solid var(--border);
+  padding: 20px 14px; display: flex; flex-direction: column; gap: 18px;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
 }
+.sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 0 6px; }
+.sidebar-mark {
+  width: 30px; height: 30px; border-radius: 8px; background: var(--ink); color: #fff;
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .95rem; flex-shrink: 0;
+}
+.sidebar-brand .brand h1 { font-size: .98rem; font-weight: 650; margin: 0; letter-spacing: -.01em; }
+.sidebar-brand .brand .sub { display: none; }
+.sidebar-nav { display: flex; flex-direction: column; gap: 2px; }
+.sidebar-nav-item {
+  appearance: none; border: none; background: transparent; color: var(--muted); font: inherit;
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px;
+  font-size: .88rem; font-weight: 550; cursor: pointer; text-align: start; width: 100%;
+}
+.sidebar-nav-item i { font-style: normal; width: 18px; text-align: center; flex-shrink: 0; opacity: .7; }
+.sidebar-nav-item:hover { background: var(--surface-2); color: var(--text); }
+.sidebar-nav-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+.sidebar-nav-item.active i { opacity: 1; }
+.sidebar-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.sidebar-foot .sync-pill, .sidebar-foot .saved-pill, .sidebar-foot .mention-badge { width: 100%; justify-content: center; text-align: center; }
+@media (max-width: 860px) {
+  .app-shell { flex-direction: column; }
+  .sidebar {
+    width: 100%; flex: 0 0 auto; height: auto; position: static; flex-direction: row;
+    flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; overflow: visible;
+    border-right: none; border-bottom: 1px solid var(--border); padding: 12px 14px;
+  }
+  .sidebar-brand .brand .sub { display: none; }
+  .sidebar-brand .brand h1 { font-size: .92rem; }
+  .sidebar-nav { flex-direction: row; }
+  .sidebar-foot { margin-top: 0; flex-direction: row; width: auto; flex-wrap: wrap; gap: 6px; }
+  .sidebar-foot .sync-pill, .sidebar-foot .saved-pill, .sidebar-foot .mention-badge { width: auto; font-size: .72rem; padding: 4px 8px; }
+}
+@media (max-width: 480px) {
+  .sidebar-brand .brand h1 { display: none; }
+}
+.app { max-width: 1280px; margin: 0 auto; padding: 24px 20px 56px; flex: 1 1 auto; min-width: 0; }
 .brand h1 { margin: 0 0 4px; font-size: 1.35rem; font-weight: 650; letter-spacing: -.02em; color: var(--text); }
 .brand .sub { color: var(--muted); font-size: .88rem; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -897,18 +937,25 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; }
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
 </head>
 <body>
-<div class="app">
-  <div class="topbar">
-    <div class="brand">
-      <h1 id="appTitle">Crowd Test Tracker</h1>
-      <div class="sub" id="appSub">Cycles · Applause crowd testing · saved locally in the browser</div>
+<div class="app-shell">
+  <nav class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-mark">C</div>
+      <div class="brand">
+        <h1 id="appTitle">Crowd Test Tracker</h1>
+        <div class="sub" id="appSub">Cycles · Applause crowd testing · saved locally in the browser</div>
+      </div>
     </div>
-    <div class="toolbar">
+    <div class="sidebar-nav">
+      <button type="button" class="sidebar-nav-item active" id="sidebarCyclesNav"><i aria-hidden="true">◧</i>Cycles</button>
+    </div>
+    <div class="sidebar-foot">
       <button type="button" class="mention-badge" id="mentionBadge" style="display:none"></button>
       <span class="sync-pill offline" id="syncPill" title="Sync status">Offline</span>
       <span class="saved-pill" id="savedPill">Saved locally ✓</span>
     </div>
-  </div>
+  </nav>
+<div class="app">
 
   <!-- Occasional admin/backup actions, not daily work: collapsed by default. -->
   <details class="howto" id="toolsPanel">
@@ -1210,6 +1257,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
     </div>
   </div>
   <div id="imgLightbox" class="img-lightbox view-hidden" title="Click to close"><img id="imgLightboxImg" alt="" /></div>
+</div>
 </div>
 
 
@@ -7064,6 +7112,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
 
 
   document.getElementById('btnBackCycles').onclick = function () { showCyclesLanding(); };
+  document.getElementById('sidebarCyclesNav').onclick = function () { showCyclesLanding(); };
   bindJiraDefaultsBox();
   (function () {
     var ta = document.getElementById('cycleBriefLive');
