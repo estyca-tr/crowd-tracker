@@ -96,14 +96,14 @@ a { color: var(--accent); }
 .brand h1 { margin: 0 0 4px; font-size: 1.35rem; font-weight: 650; letter-spacing: -.02em; color: var(--text); }
 .brand .sub { color: var(--muted); font-size: .88rem; }
 .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.btn { appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 10px; padding: 9px 14px; cursor: pointer; font-weight: 600; font-size: .88rem; transition: border-color .12s, background-color .12s, box-shadow .12s; text-decoration: none; display: inline-flex; align-items: center; }
+.btn { appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 12px; padding: 9px 14px; cursor: pointer; font-weight: 600; font-size: .88rem; transition: border-color .12s, background-color .12s, box-shadow .12s; text-decoration: none; display: inline-flex; align-items: center; }
 .btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
 .btn:active { transform: translateY(1px); }
-.btn-primary { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
-.btn-primary:hover { background: var(--ink-hover); border-color: var(--ink-hover); color: #fff; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; box-shadow: 0 1px 2px rgba(99,102,241,.3); }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); color: #fff; }
 .btn-danger { color: var(--bad); border-color: #fecaca; }
-.btn-sm { padding: 7px 11px; font-size: .82rem; border-radius: 8px; }
-.btn-lg { padding: 13px 20px; font-size: 1rem; border-radius: 12px; font-weight: 650; }
+.btn-sm { padding: 7px 11px; font-size: .82rem; border-radius: 10px; }
+.btn-lg { padding: 13px 20px; font-size: 1rem; border-radius: 14px; font-weight: 650; }
 .btn-ghost { background: transparent; }
 .saved-pill { font-size: .78rem; color: var(--ok); background: var(--ok-bg); border: 1px solid #a7f3d0; padding: 6px 11px; border-radius: 999px; opacity: 0; transition: opacity .25s; font-weight: 600; }
 .saved-pill.show { opacity: 1; }
@@ -895,9 +895,9 @@ button.badge-chat-wait:hover { filter: brightness(.94); text-decoration: underli
 .jb-status-x:hover { opacity:1; background:rgba(0,0,0,.07); }
 
 .jb-actions { margin:8px 0 4px; }
-.jb-primary { display:inline-block; background:var(--ink); color:#fff !important; border:1px solid var(--ink);
-  font-weight:800; padding:11px 20px; font-size:.95rem; text-decoration:none; border-radius:10px; }
-.jb-primary:hover { background:var(--ink-hover); }
+.jb-primary { display:inline-block; background:var(--accent); color:#fff !important; border:1px solid var(--accent);
+  font-weight:800; padding:11px 20px; font-size:.95rem; text-decoration:none; border-radius:12px; }
+.jb-primary:hover { background:var(--accent-hover); }
 .jb-primary.is-off { background:#c7d2fe; border-color:#c7d2fe; color:#3730a3 !important; }
 .jb-actions-hint { font-size:.78rem; color:var(--muted); margin:6px 0 10px; max-width:52ch; }
 .jb-key-field { max-width:360px; }
