@@ -6791,8 +6791,11 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
   // not the assignment, so defining these any later meant loadSyncConfig()'s very first call (the
   // next line) saw both still `undefined`, and every brand-new browser silently got no defaults
   // at all despite the code "being there".
-  var DEFAULT_SYNC_URL = 'https://luafmineuqfglrytfpvj.supabase.co';
-  var DEFAULT_SYNC_ANON_KEY = 'sb_publishable_nSEWbIlHl1FdMKwO0P8mGQ_dXyPNLVI';
+  var DEFAULT_SYNC_URL = 'https://tnfewuwpgkcnoafrpadq.supabase.co';
+  var DEFAULT_SYNC_ANON_KEY = 'sb_publishable_gqSU8M-sc2DSrNl2oRzvcg_vekNm9k4';
+  // Projects we moved away from. A browser that once saved one of these explicitly would otherwise
+  // stay stuck on it forever; it's sent to the current default instead (with the matching key).
+  var RETIRED_SYNC_URLS = ['https://luafmineuqfglrytfpvj.supabase.co'];
 
   var syncConfig = loadSyncConfig();
   var supabaseClient = null;
@@ -6800,10 +6803,23 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
   var syncStatus = 'offline'; // offline | syncing | live | error
   var syncPushTimer = null;
   var syncApplyTimer = null;
+  // Egress budget: every realtime pull downloads the whole document (~250KB). A tab left open in
+  // the background used to pull on every change from anyone, all day — that, times several
+  // people, is what blew the Supabase free-tier egress quota (~100k full downloads in 9 days).
+  var SYNC_COALESCE_MS = 2000;       // at most one realtime pull per tab per window
+  var SYNC_HIDDEN_PAUSE_MS = 30000;  // background tab stops listening after this
+  var syncApplyBusyUntil = 0;
+  var syncPendingWhileHidden = false;
+  var syncPausedForHidden = false;
+  var syncHiddenTimer = null;
   var syncSuppressPush = false;
   var syncLastError = '';
   var lastKnownRemoteUpdatedAt = ''; // egress guard — see syncSubscribe()
   var syncConnecting = false;
+
+  function isRetiredSyncUrl(u) {
+    return RETIRED_SYNC_URLS.indexOf(String(u || '').trim().replace(/\/+$/, '')) !== -1;
+  }
 
   function loadSyncConfig() {
     try {
@@ -6812,9 +6828,10 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
         return { url: DEFAULT_SYNC_URL, anonKey: DEFAULT_SYNC_ANON_KEY, accessCode: '', jiraCode: '', docId: 'main', autoConnect: true };
       }
       var o = JSON.parse(raw);
+      var retired = isRetiredSyncUrl(o.url);
       return {
-        url: (o.url || '').trim() || DEFAULT_SYNC_URL,
-        anonKey: (o.anonKey || '').trim() || DEFAULT_SYNC_ANON_KEY,
+        url: retired ? DEFAULT_SYNC_URL : ((o.url || '').trim() || DEFAULT_SYNC_URL),
+        anonKey: retired ? DEFAULT_SYNC_ANON_KEY : ((o.anonKey || '').trim() || DEFAULT_SYNC_ANON_KEY),
         accessCode: (o.accessCode || '').trim(),
         jiraCode: (o.jiraCode || '').trim(),
         docId: (o.docId || 'main').trim() || 'main',
@@ -7236,6 +7253,60 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
     }
   }
 
+  // 'hidden' only — jsdom reports 'prerender', which must count as visible.
+  function tabIsHidden() { return document.visibilityState === 'hidden'; }
+
+  // Leading pull fast (feels live), then everything arriving within the window is folded into a
+  // single trailing pull that reads the latest row once.
+  function queueRealtimePull() {
+    if (syncApplyTimer) return;
+    var wait = Math.max(160, syncApplyBusyUntil - Date.now());
+    syncApplyTimer = setTimeout(function () {
+      syncApplyTimer = null;
+      syncApplyBusyUntil = Date.now() + SYNC_COALESCE_MS;
+      syncMergeFromRemote({ fromRealtime: true, silent: true }).then(function (applied) {
+        if (applied) setSyncStatus('live', 'Live update received');
+      });
+    }, wait);
+  }
+
+  // Cheap check first: `updated_at` alone is a few bytes; the full payload only if it moved.
+  async function syncPullIfChanged() {
+    if (!supabaseClient || !hasSyncCredentials()) return false;
+    try {
+      var res = await supabaseClient.from('crowd_tracker').select('updated_at').eq('id', effectiveDocId()).maybeSingle();
+      if (!res.error && res.data && res.data.updated_at && res.data.updated_at === lastKnownRemoteUpdatedAt) return false;
+    } catch (e) {}
+    var applied = await syncMergeFromRemote({ fromRealtime: true, silent: true });
+    if (applied) setSyncStatus('live', 'Live update received');
+    return applied;
+  }
+
+  function syncPauseForHidden() {
+    if (!syncChannel || !tabIsHidden()) return;
+    syncUnsubscribe();
+    syncPausedForHidden = true;
+  }
+
+  function scheduleHiddenPause() {
+    clearTimeout(syncHiddenTimer);
+    if (tabIsHidden()) syncHiddenTimer = setTimeout(syncPauseForHidden, SYNC_HIDDEN_PAUSE_MS);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!supabaseClient || !hasSyncCredentials()) return;
+    if (tabIsHidden()) { scheduleHiddenPause(); return; }
+    clearTimeout(syncHiddenTimer);
+    if (syncPausedForHidden) {
+      syncPausedForHidden = false;
+      syncPendingWhileHidden = false;
+      syncPullIfChanged().then(function () { syncSubscribe(); });
+    } else if (syncPendingWhileHidden) {
+      syncPendingWhileHidden = false;
+      syncPullIfChanged();
+    }
+  });
+
   function syncSubscribe() {
     syncUnsubscribe();
     if (!supabaseClient || !hasSyncCredentials()) return;
@@ -7256,12 +7327,8 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
         // actually changed for us, which is most of the time once several clients are open.
         var newUpdatedAt = evt && evt.new && evt.new.updated_at;
         if (newUpdatedAt && newUpdatedAt === lastKnownRemoteUpdatedAt) return;
-        clearTimeout(syncApplyTimer);
-        syncApplyTimer = setTimeout(function () {
-          syncMergeFromRemote({ fromRealtime: true, silent: true }).then(function (applied) {
-            if (applied) setSyncStatus('live', 'Live update received');
-          });
-        }, 160);
+        if (tabIsHidden()) { syncPendingWhileHidden = true; return; }
+        queueRealtimePull();
       })
       .subscribe(function (status) {
         if (status === 'SUBSCRIBED') setSyncStatus('live', 'Realtime connected');
@@ -7292,6 +7359,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
       await syncMergeFromRemote();
       if (syncStatus !== 'error') {
         syncSubscribe();
+        scheduleHiddenPause();
         if (syncStatus !== 'error') setSyncStatus('live', 'Connected to ' + effectiveDocId());
       }
     } catch (err) {
@@ -7309,6 +7377,9 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
   }
 
   function syncDisconnect() {
+    clearTimeout(syncHiddenTimer);
+    syncPausedForHidden = false;
+    syncPendingWhileHidden = false;
     syncUnsubscribe();
     supabaseClient = null;
     syncConfig.autoConnect = false;
@@ -8152,7 +8223,7 @@ create policy "anon read write" on crowd_tracker for all to anon using (true) wi
   document.getElementById('btnJiraCsvHelp').addEventListener('click', function (e) { e.preventDefault(); document.getElementById('jiraCsvHelpModal').classList.remove('view-hidden'); });
   document.getElementById('btnJiraCsvHelpClose').addEventListener('click', function () { document.getElementById('jiraCsvHelpModal').classList.add('view-hidden'); });
   document.getElementById('jiraCsvHelpModal').addEventListener('click', function (e) { if (e.target === e.currentTarget) e.currentTarget.classList.add('view-hidden'); });
-  try { window.__crowdTestHooks = Object.assign(window.__crowdTestHooks || {}, { buildJiraCsv: buildJiraCsv, syncMergeFromRemote: syncMergeFromRemote, syncSubscribe: syncSubscribe, syncPush: syncPush, getLastKnownRemoteUpdatedAt: function () { return lastKnownRemoteUpdatedAt; }, getState: function () { return state; }, sideCheck: isEstySide, renderAll: function () { renderAll(); }, openCycleModal: openCycleModal }); } catch (e) {}
+  try { window.__crowdTestHooks = Object.assign(window.__crowdTestHooks || {}, { buildJiraCsv: buildJiraCsv, syncMergeFromRemote: syncMergeFromRemote, syncSubscribe: syncSubscribe, syncPush: syncPush, syncPauseForHidden: syncPauseForHidden, isSyncSubscribed: function () { return !!syncChannel; }, getLastKnownRemoteUpdatedAt: function () { return lastKnownRemoteUpdatedAt; }, getState: function () { return state; }, sideCheck: isEstySide, renderAll: function () { renderAll(); }, openCycleModal: openCycleModal }); } catch (e) {}
 
   document.getElementById('btnExportExcelCycle').onclick = function () { downloadExcelBackupForCycle(activeCycle()); };
   document.getElementById('btnExport').onclick = function () {
